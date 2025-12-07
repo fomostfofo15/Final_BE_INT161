@@ -1,0 +1,43 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model subjects {
+  id           Int    @id @default(autoincrement())
+  subject_code String @unique
+  title        String
+  credit       Float  @default(3)
+
+  courses courses[]
+}
+
+model courses {
+  id         Int              @id @default(autoincrement())
+  subject_id Int
+  year       Int              @map("year")
+  subject    subjects         @relation(fields: [subject_id], references: [id])
+  students   course_student[]
+}
+
+model students {
+  id   Int    @id @default(autoincrement()) // tinyint unsigned auto_increment
+  name String
+
+  courses course_student[]
+}
+
+model course_student {
+  course_id  Int
+  student_id Int
+  grade      Float
+
+  course  courses  @relation(fields: [course_id], references: [id])
+  student students @relation(fields: [student_id], references: [id])
+
+  @@id([course_id, student_id])
+}
