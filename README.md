@@ -265,7 +265,7 @@ app.listen(3000, () => {
 
 
 ```
-#  🚀 Middleware
+#  🚀 PART 1 Middleware
 
 > ตั้งค่า DATABASE_URL
 ```bash
@@ -274,7 +274,7 @@ JWT_SECRET="your-secret-key"
 JWT_EXPIRE="30m"
 APP_URL="http://localhost:3000"
 ```
-## 🚀 PART 2 — Layer Structure
+# 🚀 PART 2 — Layer Structure
 > โครงสร้างสุดท้ายจะกลายเป็น:
 ```bash
 controllers/
@@ -331,6 +331,72 @@ export function verifyToken(token) {
   return jwt.verify(token, process.env.JWT_SECRET);
 }
 ```
+> ❗ ต้องติดตั้ง nodemailer ก่อน
+```bash
+npm install nodemailer
+npm install dotenv
+```
+> /utils/email.js
+```bash
+import nodemailer from "nodemailer";
+import "dotenv/config";
+
+// 1) Create transporter (อันนี้คือการตั้งค่าการส่ง email)
+export const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST || "smtp.gmail.com",
+  port: process.env.SMTP_PORT || 587,
+  secure: false,
+  auth: {
+    user: process.env.SMPTY_USER || process.env.SMTP_USER,
+    pass: process.env.SMPTY_PASS || process.env.SMTP_PASS,
+  },
+});
+
+// 2) Function ส่งอีเมลยืนยัน
+export const sendVerificationEmail = async (email, token) => {
+  const verifyUrl = `${process.env.APP_URL}/auth/verify-email`;
+
+  const message = {
+    from: `"Your App" <${process.env.SMTP_USER}>`,
+    to: email,
+    subject: "Verify your account",
+    html: `
+      <h2>Welcome!</h2>
+      <p>Please click the button below to verify your email:</p>
+
+      <form method="POST" action="${verifyUrl}" target="_blank">
+        <input type="hidden" name="token" value="${token}">
+        <button 
+          style="background-color: green; padding: 10px; color: white; border: none; cursor: pointer;"
+          type="submit">
+          Confirm Email
+        </button>
+      </form>
+    `,
+  };
+
+  console.log("Sending email:", message);
+
+  // ***** เปิดใช้งานฟังก์ชันส่งจริง *****
+  await transporter.sendMail(message);
+};
+
+```
+## ⭐ เขียน .env ตัวอย่าง
+```bash
+APP_URL=http://localhost:3000
+
+# Secret JWT
+JWT_SECRET=mysupersecretkey
+JWT_EXPIRE=7d
+
+# Email Config
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=yourgmail@gmail.com
+SMTP_PASS=your_app_password   # ไม่ใช่ password gmail ปกติ
+```
+
 
 # 🚀 PART 5 — Repository Layer
 > สร้างไฟล์: repositories/user-repository.js
@@ -516,4 +582,75 @@ app.use("/auth", authRouter);
 app.use("/customers", authenticate, authorize("MANAGER"), customerRouter);
 
 app.listen(3000, () => console.log("Running on port 3000"));
+```
+
+# 🎯 Error
+> /errors/error-response.js
+```bash
+module.exports = {
+  // ------------------------------------------------------
+  // 404 Not Found
+  // ------------------------------------------------------
+  notFoundError: function (message) {
+    const err = new Error(message);
+    err.code = "NOT_FOUND";
+    err.status = 404;
+    return err;
+  },
+
+  // Helper: resource not found
+  notFound: function (resourceId, resourceName) {
+    return this.notFoundError(`${resourceName} not found for ID ${resourceId}`);
+  },
+
+  // ------------------------------------------------------
+  // 409 Conflict (duplicate item)
+  // ------------------------------------------------------
+  conflictError: function (message) {
+    const err = new Error(message);
+    err.code = "CONFLICT";
+    err.status = 409;
+    return err;
+  },
+
+  duplicateItem: function (itemName, resourceName) {
+    return this.conflictError(`${resourceName} already exists for ${itemName}`);
+  },
+
+  // ------------------------------------------------------
+  // 400 Bad Request
+  // ------------------------------------------------------
+  badRequestError: function (message) {
+    const err = new Error(message);
+    err.code = "BAD_REQUEST";
+    err.status = 400;
+    return err;
+  },
+
+  // ------------------------------------------------------
+  // 401 Unauthorized
+  // ------------------------------------------------------
+  unauthorizedError: function (message) {
+    const err = new Error(message);
+    err.code = "UNAUTHORIZED";
+    err.status = 401;
+    return err;
+  }
+};
+```
+>โครงสร้างควรเป็นแบบนี้:
+```bash
+project/
+│
+├── errors/
+│    └── error-response.js
+│
+├── services/
+│    └── auth-service.js
+│
+├── controllers/
+│    └── auth-controller.js
+│
+└── routes/
+     └── auth-route.js
 ```
