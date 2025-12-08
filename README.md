@@ -1,5 +1,10 @@
+# Prisma Setup Guide (Using Prisma v6.19.0 with MySQL)
+
+## 1. Install Prisma (Fix Version)
+```bash
 npm install prisma@6.19.0
 npm install @prisma/client@6.19.0
+
 
 — Prisma Init ตาม pattern สไลด์
 npx prisma init
